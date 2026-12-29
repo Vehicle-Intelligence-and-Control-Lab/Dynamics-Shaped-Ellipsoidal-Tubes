@@ -1,0 +1,24 @@
+Example 1
+                                       cover     exc     R_T       R
+    moment ellipsoid                   1.000    3.22   0.000   0.000
+    conformal ellipsoid                0.952    1.57   0.706   0.958
+    conformal, Sigma_k propagated      0.949+   1.54   0.716   0.958
+    ellipsoid member                   0.962    1.58   0.689   0.958
+    union member                       0.960    1.66   0.702   0.959
+    proposed: the two members          0.960    1.58   0.739   0.959
+Example 2
+                                       cover     exc     R_T       R
+    moment ellipsoid                   1.000    4.96   0.892   0.892
+    conformal ellipsoid                0.953    2.03   0.942   0.942
+    conformal, Sigma_k propagated      0.948+   1.91   0.942   0.942
+    ellipsoid member                   0.956    1.94   0.942   0.942
+    union member                       0.959    2.39   0.942   0.942
+    proposed: the two members          0.956    1.94   0.942   0.942
+Example 3
+                                       cover     exc     R_T       R
+    moment ellipsoid                   1.000    4.83   0.000   0.000
+    conformal ellipsoid                0.950+   2.04   0.942   0.942
+    conformal, Sigma_k propagated      0.950    1.98   0.942   0.942
+    ellipsoid member                   0.959    2.00   0.942   0.942
+    union member                       0.957    2.19   0.942   0.942
+    proposed: the two members          0.957    2.00   0.942   0.942

@@ -1,0 +1,32 @@
+# tube and controller
+K_TRANSIENT = 11        # K', the steps that carry their own tube
+HORIZON = 8             # H, prediction horizon
+MERGE_BUDGET = 10       # m, components kept by the reduction
+TAU = 0.35              # smoothing, as a fraction of the spread of the step
+ETA = 0.05              # risk
+ALPHA = 0.05            # confidence parameter
+MEMBERS = 2             # M, the ellipsoid member and the union member
+HOLD = 10               # N_h, samples a gust is held (1 s at 0.1 s)
+
+# samples
+N_CALIBRATION = 4000    # calibration trajectories
+N_HELD_OUT = 20000      # held-out trajectories
+N_REALIZATIONS = 400    # realizations of the Monte-Carlo check of the region
+N_SCALE, SCALE_STEPS = 8000, 240        # sample that sets the scale of each coordinate
+
+# seeds
+SEED_SAMPLES = 0        # scale, calibration, held-out
+SEED_FIT = 0            # initial values of the mixture fit
+SEED_REALIZATIONS = 11  # realizations of the Monte-Carlo check
+
+# mixture reduction
+WEIGHT_DELETED = 1e-8   # minimum component weight
+VARIANCE_FLOOR = 1e-24  # minimum variance in the smoothing
+
+# solver and tolerances
+OSQP_EPS = 1e-8         # absolute and relative tolerance
+OSQP_MAX_ITER = 20000
+TOL = 1e-7              # set membership and feasibility
+WIDEN = 1e-8            # widening of a constraint set without interior
+RESIDUAL = 1e-9         # residual of the second solver
+RUN_FACTOR = 4          # maximum run length, in multiples of T
