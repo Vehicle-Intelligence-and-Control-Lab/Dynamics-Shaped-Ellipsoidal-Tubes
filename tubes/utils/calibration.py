@@ -4,9 +4,11 @@ import numpy as np
 from scipy.linalg import sqrtm
 from scipy.special import betainc
 
-from .mixture import propagate, smooth
+from .mixture import propagate
+from .shape import constraint_directions, constraint_shape, second_moments
 from ..params.settings import (ALPHA, ETA, K_TRANSIENT, MEMBERS, N_CALIBRATION, N_HELD_OUT,
-                       N_REALIZATIONS, N_SCALE, SCALE_STEPS, SEED_REALIZATIONS, SEED_SAMPLES)
+                               N_REALIZATIONS, N_SCALE, SCALE_STEPS, SEED_REALIZATIONS,
+                               SEED_SAMPLES, TAU)
 
 STEPS = range(1, K_TRANSIENT + 1)
 
@@ -46,7 +48,7 @@ def draw(ex, rng, n, k):
 
 
 def realizations(ex):
-    """Error trajectories for the region of attraction, (T, N, d)."""
+    """Error trajectories of the closed loop, (T, N, d)."""
     rng = np.random.default_rng(SEED_REALIZATIONS)
     e, out = np.zeros((N_REALIZATIONS, ex.n_error)), []
     for k in range(1, ex.T + 1):
@@ -65,10 +67,21 @@ class Samples:
     held_out: dict          # held-out errors
 
 
-def prepare(ex):
+def standardized(ex, scale):
+    """Error maps and disturbance mixtures in the coordinates e / scale."""
+    D = np.diag(1 / scale)
+    maps, innovations = {}, {}
+    for k in STEPS:
+        maps[k] = D @ ex.error_map(k) @ np.diag(scale)
+        pi, MU, S = ex.innovation(k)
+        innovations[k] = (pi, MU @ D, np.einsum('ab,lbc,dc->lad', D, S, D))
+    return maps, innovations
+
+
+def prepare(ex, tau=TAU, seed=SEED_SAMPLES, n_held_out=N_HELD_OUT):
     """Propagate the mixture and draw the calibration and held-out errors."""
     # scale of each coordinate
-    rng = np.random.default_rng(SEED_SAMPLES)
+    rng = np.random.default_rng(seed)
     d = ex.n_error
     e = np.zeros((N_SCALE, d))
     for k in range(1, SCALE_STEPS + 1):
@@ -77,12 +90,8 @@ def prepare(ex):
     D = np.diag(1 / scale)
 
     # mixture propagation
-    maps, innovations = {}, {}
-    for k in STEPS:
-        maps[k] = D @ ex.error_map(k) @ np.diag(scale)
-        pi, MU, S = ex.innovation(k)
-        innovations[k] = (pi, MU @ D, np.einsum('ab,lbc,dc->lad', D, S, D))
-    mixtures = {k: smooth(*m) for k, m in propagate(maps, innovations).items()}
+    maps, innovations = standardized(ex, scale)
+    mixtures = {k: m.smooth(tau) for k, m in propagate(maps, innovations).items()}
 
     def rollout(n):
         e, out = np.zeros((n, d)), {}
@@ -92,7 +101,7 @@ def prepare(ex):
         return out
 
     calibration = rollout(N_CALIBRATION)
-    return Samples(scale, mixtures, calibration, rollout(N_HELD_OUT))
+    return Samples(scale, mixtures, calibration, rollout(n_held_out))
 
 
 def rank(N, eta, alpha):
@@ -125,11 +134,25 @@ def conformal_radius(cov, errors, eta):
 
 MOMENT, CONFORMAL = 'moment ellipsoid', 'conformal ellipsoid'
 CONFORMAL_PROPAGATED = 'conformal, Sigma_k propagated'
-ELLIPSOID, UNION, FAMILY = 'ellipsoid member', 'union member', 'proposed: the two members'
+ELLIPSOID, UNION, SHAPED = 'ellipsoid member', 'union member', 'constraint-shaped member'
+MEMBER_NAMES = (ELLIPSOID, UNION, SHAPED)
+FAMILY = 'proposed: the three members'
+FAMILY_UNSMOOTHED = 'the same, without smoothing'
+
+
+def shaped_member(ex, s):
+    """Member with an ellipsoid shaped to the constraints at each step."""
+    V, C = constraint_directions(ex), second_moments(ex)
+    P = {k: constraint_shape(C[k], V) for k in STEPS}
+    c = path_level([-np.einsum('ni,ij,nj->n', s.calibration[k], np.linalg.inv(P[k]),
+                               s.calibration[k]) for k in STEPS], ETA, ALPHA / MEMBERS)
+    return {k: Ellipsoid(P[k], -c) for k in STEPS}
 
 
 def member(ex, s, name):
     """Member of the proposed family."""
+    if name == SHAPED:
+        return shaped_member(ex, s)
     mix = {k: (s.mixtures[k].gaussian() if name == ELLIPSOID else s.mixtures[k]) for k in STEPS}
     # the barrier is measured from its maximum at each step
     c = path_level([mix[k].barrier(s.calibration[k] / s.scale) - mix[k].peak() for k in STEPS],

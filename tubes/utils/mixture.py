@@ -1,6 +1,6 @@
 import numpy as np
 
-from ..params.settings import (K_TRANSIENT, MERGE_BUDGET, TAU, VARIANCE_FLOOR, WEIGHT_DELETED)
+from ..params.settings import K_TRANSIENT, MERGE_BUDGET, VARIANCE_FLOOR, WEIGHT_DELETED
 
 
 class Mixture:
@@ -44,6 +44,12 @@ class Mixture:
         mean, C = moments(self.W, self.MU, self.SIG)
         return Mixture(np.ones(1), mean[None, :], C[None, :, :])
 
+    def smooth(self, tau):
+        """Mixture smoothed by a fraction tau of its spread."""
+        _, C = moments(self.W, self.MU, self.SIG)
+        D = np.diag(np.maximum(np.diag(C), VARIANCE_FLOOR))
+        return Mixture(self.W, self.MU, self.SIG + tau ** 2 * D[None])
+
 
 def moments(W, MU, SIG):
     """Mean and covariance of a mixture."""
@@ -52,18 +58,19 @@ def moments(W, MU, SIG):
     return mean, np.einsum('l,lij->ij', W, SIG) + np.einsum('l,li,lj->ij', W, d, d)
 
 
-def propagate(maps, innovations):
+def propagate(maps, innovations, budget=MERGE_BUDGET):
     """
     Propagate the error mixture from e_0 = 0 (Lemma 1).
 
     Args:
         maps (dict): The error map of each step k.
         innovations (dict): The weights, means and covariances of the disturbance at each step k.
+        budget (int): The number of components kept by the reduction.
     Returns:
-        out (dict): The reduced mixture (W, MU, SIG) at each step k.
+        out (dict): The reduced mixture at each step k.
     """
     W, MU, SIG = (x.copy() for x in innovations[1])
-    out = {1: (W.copy(), MU.copy(), SIG.copy())}
+    out = {1: Mixture(W, MU, SIG)}
     dim = MU.shape[1]
     for k in range(2, K_TRANSIENT + 1):
         A = maps[k]
@@ -75,12 +82,12 @@ def propagate(maps, innovations):
         keep = Wn > WEIGHT_DELETED
         Wn, MUn, SIGn = Wn[keep], MUn[keep], SIGn[keep]
         Wn /= Wn.sum()
-        W, MU, SIG = reduce(Wn, MUn, SIGn)
-        out[k] = (W.copy(), MU.copy(), SIG.copy())
+        W, MU, SIG = reduce(Wn, MUn, SIGn, budget)
+        out[k] = Mixture(W, MU, SIG)
     return out
 
 
-def reduce(W, MU, SIG, budget=MERGE_BUDGET):
+def reduce(W, MU, SIG, budget):
     """Merge the component of lowest weight into its nearest neighbor until `budget` remain."""
     W, MU, SIG = W.copy(), MU.copy(), SIG.copy()
     while len(W) > budget:
@@ -102,10 +109,3 @@ def reduce(W, MU, SIG, budget=MERGE_BUDGET):
         keep[i] = False
         W, MU, SIG = W[keep], MU[keep], SIG[keep]
     return W, MU, SIG
-
-
-def smooth(W, MU, SIG):
-    """Smooth a mixture by a fraction TAU of its spread."""
-    _, C = moments(W, MU, SIG)
-    D = np.diag(np.maximum(np.diag(C), VARIANCE_FLOOR))
-    return Mixture(W, MU, SIG + TAU ** 2 * D[None])

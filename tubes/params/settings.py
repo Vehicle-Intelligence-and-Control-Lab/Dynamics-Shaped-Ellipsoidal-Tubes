@@ -3,21 +3,22 @@ K_TRANSIENT = 11        # K', the steps that carry their own tube
 HORIZON = 8             # H, prediction horizon
 MERGE_BUDGET = 10       # m, components kept by the reduction
 TAU = 0.35              # smoothing, as a fraction of the spread of the step
+SHAPE_WEIGHT = 1e-3     # eps, weight of the unconstrained directions in the shape design
 ETA = 0.05              # risk
 ALPHA = 0.05            # confidence parameter
-MEMBERS = 2             # M, the ellipsoid member and the union member
+MEMBERS = 3             # M, the ellipsoid, union and constraint-shaped members
 HOLD = 10               # N_h, samples a gust is held (1 s at 0.1 s)
 
 # samples
 N_CALIBRATION = 4000    # calibration trajectories
 N_HELD_OUT = 20000      # held-out trajectories
-N_REALIZATIONS = 400    # realizations of the Monte-Carlo check of the region
 N_SCALE, SCALE_STEPS = 8000, 240        # sample that sets the scale of each coordinate
+N_REALIZATIONS = 400    # realizations of the closed loop
 
 # seeds
 SEED_SAMPLES = 0        # scale, calibration, held-out
 SEED_FIT = 0            # initial values of the mixture fit
-SEED_REALIZATIONS = 11  # realizations of the Monte-Carlo check
+SEED_REALIZATIONS = 11  # realizations of the closed loop
 
 # mixture reduction
 WEIGHT_DELETED = 1e-8   # minimum component weight

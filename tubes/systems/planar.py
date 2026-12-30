@@ -1,6 +1,6 @@
 import numpy as np
 
-from .example import Example, lqr
+from .base import System, lqr
 
 
 def planar(Q=None, R=1.0, name='Example 1'):
@@ -21,6 +21,6 @@ def planar(Q=None, R=1.0, name='Example 1'):
     # state constraints
     facets = [(np.array([1., 0]), 0.6), (np.array([-1., 0]), 0.6),
               (np.array([0, 1.]), 3.0), (np.array([0, -1.]), 3.0)]
-    return Example(name, A, B, Q, R, Kf, lambda k: AK, lambda k: (pi, MU, S), 2, facets,
-                   u_max=0.11, T=60, grid=(np.linspace(-0.6, 0.6, 41), np.linspace(-3, 3, 41)),
-                   target=((0, 1), np.array([0.02 * 0.6, 0.02 * 3.0])), shown=(0, 1))
+    return System(name, A, B, Q, R, Kf, lambda k: AK, lambda k: (pi, MU, S), 2, facets,
+                  u_max=0.11, T=60, grid=(np.linspace(-0.6, 0.6, 41), np.linspace(-3, 3, 41)),
+                  target=((0, 1), np.array([0.02 * 0.6, 0.02 * 3.0])), shown=(0, 1))

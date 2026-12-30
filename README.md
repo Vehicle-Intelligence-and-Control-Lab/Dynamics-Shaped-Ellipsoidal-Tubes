@@ -9,9 +9,9 @@ the Region of Attraction." Under review.
 
 The method propagates a Gaussian-mixture disturbance model through the error dynamics and uses a
 superlevel set of the resulting density as the tube. One order statistic of measured error
-trajectories sets the level for the whole path. Two tubes follow, an ellipsoid and a union of
-ellipsoids, and both tighten the constraints of a nominal MPC in closed form. The region of
-attraction is certified by finite nominal runs.
+trajectories sets the level for the whole path. Three tubes follow, an ellipsoid, a union of
+ellipsoids and an ellipsoid shaped to the constraints, and each tightens the constraints of a
+nominal MPC in closed form. The region of attraction is certified by finite nominal runs.
 
 ## Getting started
 

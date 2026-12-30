@@ -4,8 +4,10 @@ Example 1
     conformal ellipsoid                0.952    1.57   0.706   0.958
     conformal, Sigma_k propagated      0.949+   1.54   0.716   0.958
     ellipsoid member                   0.962    1.58   0.689   0.958
-    union member                       0.960    1.66   0.702   0.959
-    proposed: the two members          0.960    1.58   0.739   0.959
+    union member                       0.961    1.67   0.701   0.959
+    constraint-shaped member           0.951    2.24   0.560   0.923
+    proposed: the three members        0.951    1.58   0.739   0.959
+    the same, without smoothing        0.951    1.60   0.724   0.958
 Example 2
                                        cover     exc     R_T       R
     moment ellipsoid                   1.000    4.96   0.892   0.892
@@ -13,12 +15,16 @@ Example 2
     conformal, Sigma_k propagated      0.948+   1.91   0.942   0.942
     ellipsoid member                   0.956    1.94   0.942   0.942
     union member                       0.959    2.39   0.942   0.942
-    proposed: the two members          0.956    1.94   0.942   0.942
+    constraint-shaped member           0.958    1.83   0.906   0.906
+    proposed: the three members        0.956    1.94   0.942   0.942
+    the same, without smoothing        0.957    2.06   0.942   0.942
 Example 3
                                        cover     exc     R_T       R
     moment ellipsoid                   1.000    4.83   0.000   0.000
     conformal ellipsoid                0.950+   2.04   0.942   0.942
     conformal, Sigma_k propagated      0.950    1.98   0.942   0.942
-    ellipsoid member                   0.959    2.00   0.942   0.942
+    ellipsoid member                   0.960    2.00   0.942   0.942
     union member                       0.957    2.19   0.942   0.942
-    proposed: the two members          0.957    2.00   0.942   0.942
+    constraint-shaped member           0.956    2.88   0.871   0.871
+    proposed: the three members        0.956    2.00   0.942   0.942
+    the same, without smoothing        0.956    2.08   0.942   0.942

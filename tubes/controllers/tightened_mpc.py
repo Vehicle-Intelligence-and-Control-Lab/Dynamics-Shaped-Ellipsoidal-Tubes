@@ -3,8 +3,7 @@ import osqp
 import scipy.sparse as sp
 from scipy.optimize import linprog, nnls
 
-from ..params.settings import HORIZON as H
-from ..params.settings import OSQP_EPS, OSQP_MAX_ITER, RESIDUAL, TOL, WIDEN
+from ..params.settings import HORIZON, OSQP_EPS, OSQP_MAX_ITER, RESIDUAL, TOL, WIDEN
 from ..systems import lqr
 
 
@@ -16,9 +15,9 @@ class TightenedMPC:
     s.t. z_{i+1} = A z_i + B v_i,  a_j' z_i <= b_j - beta_{j,i},  lo_i <= v_i <= hi_i
     """
 
-    def __init__(self, ex):
+    def __init__(self, ex, H=HORIZON):
         # prediction matrices, z_i = F z_0 + G v
-        n = ex.n
+        n, self.H = ex.n, H
         self.facets, self.J = ex.facets, len(ex.facets)
         self.F = [np.linalg.matrix_power(ex.A, i + 1) for i in range(H)]
         self.G = np.zeros((H, n, H))
@@ -45,6 +44,7 @@ class TightenedMPC:
 
     def linear(self, z):
         """Linear term of the objective."""
+        H = self.H
         f = np.zeros(H)
         for i in range(H):
             f += self.G[i].T @ self.weights[i] @ (self.F[i] @ z)
@@ -52,6 +52,7 @@ class TightenedMPC:
 
     def state_bounds(self, z, beta):
         """Right-hand side of the tightened state constraints."""
+        H = self.H
         ub = np.empty(H * self.J)
         for i in range(H):
             Fz = self.F[i] @ z
@@ -70,7 +71,7 @@ class TightenedMPC:
         Returns:
             v (float): The first nominal input, or None if no solution was found.
         """
-        nx = H * self.J
+        nx = self.H * self.J
         self.upper[:nx] = self.state_bounds(z, beta)
         self.upper[nx:], self.lower[nx:] = hi, lo
         self.solver.update(q=2 * self.linear(z), l=self.lower, u=self.upper)
@@ -82,6 +83,7 @@ class TightenedMPC:
 
     def slack(self, z, beta, lo, hi):
         """Largest common slack of the constraints, negative if the problem is infeasible."""
+        H = self.H
         M, ub = self.state_rows, self.state_bounds(z, beta)
         G = np.vstack([np.hstack([M, np.ones((len(M), 1))]),
                        np.hstack([-np.eye(H), np.ones((H, 1))]),
@@ -92,6 +94,7 @@ class TightenedMPC:
 
     def least_distance(self, z, beta, lo, hi, widen):
         """Solve the MPC problem as a least-distance problem with NNLS."""
+        H = self.H
         M = np.vstack([self.state_rows, -np.eye(H), np.eye(H)])
         b = np.r_[self.state_bounds(z, beta), -lo, hi] + widen
         L = np.linalg.cholesky(self.hessian)

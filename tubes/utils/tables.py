@@ -4,30 +4,31 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 
 from ..params.examples import TABLE2, TABLE3
-from ..params.settings import ETA
+from ..params.settings import ETA, TAU
 from . import calibration as cal
 from .backoff import BackoffTable
 from .region import region
 
 RESULTS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'results')
 SCHEMES = {
-    'table2': [cal.MOMENT, cal.CONFORMAL, cal.CONFORMAL_PROPAGATED, cal.ELLIPSOID, cal.UNION],
-    'table3': [cal.CONFORMAL, cal.CONFORMAL_PROPAGATED, cal.ELLIPSOID, cal.UNION],
+    'table2': [cal.MOMENT, cal.CONFORMAL, cal.CONFORMAL_PROPAGATED, *cal.MEMBER_NAMES],
+    'table3': [cal.CONFORMAL, cal.CONFORMAL_PROPAGATED, *cal.MEMBER_NAMES],
 }
 ROWS = {
-    'table2': SCHEMES['table2'] + [cal.FAMILY],
-    'table3': [cal.CONFORMAL, cal.CONFORMAL_PROPAGATED, cal.FAMILY],
+    'table2': SCHEMES['table2'] + [cal.FAMILY, cal.FAMILY_UNSMOOTHED],
+    'table3': [cal.CONFORMAL, cal.CONFORMAL_PROPAGATED, cal.FAMILY, cal.FAMILY_UNSMOOTHED],
 }
+UNSMOOTHED = {m: m + ', without smoothing' for m in (cal.ELLIPSOID, cal.UNION)}     # the shaped one has none
 SETTINGS = {'table2': TABLE2, 'table3': TABLE3}
 
 
 def one_scheme(job):
     """Evaluate one scheme on one setting."""
-    table, setting, scheme = job
+    table, setting, scheme, tau = job
     ex = SETTINGS[table][setting]()
-    s = cal.prepare(ex)
+    s = cal.prepare(ex, tau)
     sets = cal.tube(ex, s, scheme)
-    backoffs = BackoffTable(ex, sets, split_reserve=scheme in (cal.ELLIPSOID, cal.UNION))
+    backoffs = BackoffTable(ex, sets, split_reserve=scheme in cal.MEMBER_NAMES)
     return dict(cover=cal.cover(sets, s.held_out), exc=cal.excess(ex, sets, s.held_out),
                 region=region(ex, backoffs, cal.realizations(ex)), backoffs=backoffs.rows())
 
@@ -41,24 +42,28 @@ def cells(cover, exc, reg):
 
 def compute(table, workers=None):
     """Compute a table and write it to results/."""
-    jobs = [(table, st, sc) for st in SETTINGS[table] for sc in SCHEMES[table]]
+    jobs = [(table, st, sc, TAU) for st in SETTINGS[table] for sc in SCHEMES[table]]
+    jobs += [(table, st, sc, 0.0) for st in SETTINGS[table] for sc in UNSMOOTHED]
     workers = workers or max(1, min(len(jobs), (os.cpu_count() or 2) - 2))
     print('%s: %d runs on %d processes' % (table, len(jobs), workers), flush=True)
     start, done = time.time(), {}
     with ProcessPoolExecutor(workers) as pool:
         for job, r in zip(jobs, pool.map(one_scheme, jobs)):
-            done[job[1:]] = r
-            print('  %-16s %-30s resolved solves %4d, undecided runs %d'
-                  % (job[1], job[2], r['region'].resolved, r['region'].undecided), flush=True)
+            name = job[2] if job[3] else UNSMOOTHED[job[2]]
+            done[job[1], name] = r
+            print('  %-16s %-38s resolved solves %4d, undecided runs %d'
+                  % (job[1], name, r['region'].resolved, r['region'].undecided), flush=True)
     rows, backoffs = {}, {}
     for st in SETTINGS[table]:
-        e, u = done[st, cal.ELLIPSOID], done[st, cal.UNION]
-        # proposed family
-        done[st, cal.FAMILY] = dict(cover=min(e['cover'], u['cover']), exc=e['exc'],
-                                    region=e['region'] | u['region'])
+        # proposed family, with and without smoothing
+        for family, names in ((cal.FAMILY, cal.MEMBER_NAMES),
+                              (cal.FAMILY_UNSMOOTHED, (*UNSMOOTHED.values(), cal.SHAPED))):
+            e, u, c = (done[st, name] for name in names)
+            done[st, family] = dict(cover=min(e['cover'], u['cover'], c['cover']), exc=e['exc'],
+                                    region=e['region'] | u['region'] | c['region'])
         rows[st] = {sc: cells(*(done[st, sc][k] for k in ('cover', 'exc', 'region')))
                     for sc in ROWS[table]}
-        backoffs[st] = {sc: done[st, sc]['backoffs'] for sc in SCHEMES[table]}
+        backoffs[st] = {sc: done[st, sc]['backoffs'] for sc in [*SCHEMES[table], *UNSMOOTHED.values()]}
     text = render(table, rows)
     print('\n' + text + '\n(%.0f s)' % (time.time() - start))
     os.makedirs(RESULTS, exist_ok=True)

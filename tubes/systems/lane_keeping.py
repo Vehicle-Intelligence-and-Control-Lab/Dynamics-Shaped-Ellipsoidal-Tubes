@@ -3,7 +3,7 @@ from scipy.linalg import expm
 
 from ..params.settings import HOLD
 from ..utils.wind import station_mixture
-from .example import Example, lqr
+from .base import System, lqr
 
 # vehicle and disturbance parameters
 MASS, YAW_INERTIA, L_F, L_R = 1573.0, 2873.0, 1.10, 1.58        # kg, kg m^2, m, m
@@ -88,6 +88,6 @@ def lane_keeping(name, station, surface=None):
     # state constraints
     facets = [(np.array([1., 0, 0, 0]), 0.15), (np.array([-1., 0, 0, 0]), 0.15),
               (np.array([0, 0, 1., 0]), 0.020), (np.array([0, 0, -1., 0]), 0.020)]
-    return Example(name, A, B, Q, R, Kf, error_map, innovation, d, facets, u_max=0.025, T=20,
-                   grid=(np.linspace(-0.15, 0.15, 31), np.linspace(-0.6, 0.6, 31)),
-                   target=((0, 2), np.array([0.003, 0.0004])), shown=(0, 2))
+    return System(name, A, B, Q, R, Kf, error_map, innovation, d, facets, u_max=0.025, T=20,
+                  grid=(np.linspace(-0.15, 0.15, 31), np.linspace(-0.6, 0.6, 31)),
+                  target=((0, 2), np.array([0.003, 0.0004])), shown=(0, 2))

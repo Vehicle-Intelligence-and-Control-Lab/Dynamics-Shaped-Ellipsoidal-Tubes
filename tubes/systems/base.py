@@ -6,7 +6,7 @@ from scipy.linalg import solve_discrete_are
 
 
 @dataclass
-class Example:
+class System:
     """Linear system with error recursion e_k = error_map(k) e_{k-1} + w_k, w_k ~ innovation(k)."""
 
     name: str

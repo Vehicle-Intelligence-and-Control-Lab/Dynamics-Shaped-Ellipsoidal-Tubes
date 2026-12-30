@@ -4,7 +4,7 @@ import numpy as np
 from scipy.optimize import linprog
 
 from ..controllers import TightenedMPC
-from ..params.settings import ETA, K_TRANSIENT, RUN_FACTOR, TOL
+from ..params.settings import K_TRANSIENT, RUN_FACTOR, TOL
 from ..systems import lqr
 
 
@@ -41,11 +41,11 @@ def settled_set(ex, table):
 
 
 def violation(ex, Z, E):
-    """Share of the realizations that violate the state constraints."""
+    """Share of the realizations outside the state constraints at some step, over T and over K'."""
     a = np.array([a for a, _ in ex.facets])
     b = np.array([b for _, b in ex.facets])
-    X = Z[:, None, :] + E[:, :, :ex.n]
-    return float(((X @ a.T) > b[None, None, :]).any(2).any(0).mean())
+    out = (((Z[:, None, :] + E[:, :, :ex.n]) @ a.T) > b).any(2)
+    return float(out.any(0).mean()), float(out[:K_TRANSIENT].any(0).mean())
 
 
 @dataclass
@@ -54,12 +54,19 @@ class Region:
 
     reached: np.ndarray         # reached within T
     certified: np.ndarray       # certified (Proposition 4)
+    arrival: np.ndarray         # first step from which the state stays in the target, 0: never
+    violation: np.ndarray       # share of the realizations outside the constraints, (T, K')
     resolved: int = 0           # solves by the second solver
     undecided: int = 0          # runs that end before entering O_inf
 
     def __or__(self, other):
-        """Union of two regions."""
+        """Region of two members, with the member that reaches the target first at each state."""
+        first = np.where(self.certified & (self.arrival > 0), self.arrival, np.inf)
+        second = np.where(other.certified & (other.arrival > 0), other.arrival, np.inf)
+        swap = (second < first) | (other.certified & ~self.certified)
         return Region(self.reached | other.reached, self.certified | other.certified,
+                      np.where(swap, other.arrival, self.arrival),
+                      np.where(swap[..., None], other.violation, self.violation),
                       self.resolved + other.resolved, self.undecided + other.undecided)
 
 
@@ -68,15 +75,16 @@ def region(ex, table, errors):
     Compute the region of attraction on the grid of initial states.
 
     Args:
-        ex (Example): The system.
+        ex (System): The system.
         table (BackoffTable): The tightenings.
-        errors (np.ndarray): The error realizations, (T, N, d).
+        errors (np.ndarray): The error realizations, (T, N, d). They do not enter the region.
     Returns:
         out (Region): The region of attraction.
     """
     g1, g2 = ex.grid
     shape = (len(g1), len(g2))
-    out = Region(np.zeros(shape, bool), np.zeros(shape, bool))
+    out = Region(np.zeros(shape, bool), np.zeros(shape, bool), np.zeros(shape, int),
+                 np.zeros(shape + (2,)))
     O_inf = settled_set(ex, table)
     if O_inf is None:
         return out
@@ -111,14 +119,18 @@ def region(ex, table, errors):
             out.undecided += feasible and not entered
 
             # LQR loop inside O_inf
-            while entered and len(Z) < ex.T:
+            while entered and len(Z) < RUN_FACTOR * ex.T:
                 z = AK @ z
                 Z.append(z.copy())
             if len(Z) < ex.T:
                 continue
 
-            Z = np.stack(Z[:ex.T])
-            kept = violation(ex, Z, errors) <= ETA
-            out.reached[a, b] = kept and bool(np.all(np.abs(Z[-1, index]) < width))
-            out.certified[a, b] = kept and entered
+            Z = np.stack(Z)
+            home = np.all(np.abs(Z[:, index]) < width, axis=1)
+            out.reached[a, b] = home[ex.T - 1]
+            out.certified[a, b] = entered
+            out.violation[a, b] = violation(ex, Z[:ex.T], errors)
+            if entered and home[-1]:
+                outside = np.nonzero(~home)[0]
+                out.arrival[a, b] = 1 if outside.size == 0 else outside[-1] + 2
     return out

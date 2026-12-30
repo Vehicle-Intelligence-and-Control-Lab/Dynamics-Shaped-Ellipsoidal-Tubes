@@ -2,29 +2,35 @@ Ex1, soft R
                                        cover     exc     R_T       R
     conformal ellipsoid               0.9552    1.59   0.739   0.958
     conformal, Sigma_k propagated     0.9546    1.59   0.738   0.958
-    proposed: the two members         0.9562    1.61   0.806   0.960
+    proposed: the three members       0.9567    1.61   0.855   0.960
+    the same, without smoothing       0.9567    1.63   0.852   0.958
 Ex1, flat Q
                                        cover     exc     R_T       R
     conformal ellipsoid               0.9565    1.54   0.693   0.958
     conformal, Sigma_k propagated     0.9527    1.53   0.693   0.958
-    proposed: the two members         0.9604    1.56   0.753   0.960
+    proposed: the three members       0.9579    1.57   0.754   0.960
+    the same, without smoothing       0.9574    1.56   0.758   0.958
 Ex2, Seoul
                                        cover     exc     R_T       R
     conformal ellipsoid               0.9486+   2.06   0.942   0.942
     conformal, Sigma_k propagated     0.9501    1.92   0.942   0.942
-    proposed: the two members         0.9567    1.94   0.942   0.942
+    proposed: the three members       0.9571    1.94   0.942   0.942
+    the same, without smoothing       0.9556    2.06   0.942   0.942
 Ex2, Jeju
                                        cover     exc     R_T       R
     conformal ellipsoid               0.9444+   2.05   0.942   0.942
     conformal, Sigma_k propagated     0.9467+   1.89   0.942   0.942
-    proposed: the two members         0.9564    1.92   0.942   0.942
+    proposed: the three members       0.9570    1.92   0.942   0.942
+    the same, without smoothing       0.9542    2.03   0.942   0.942
 Ex3, mu_lo=0.3
                                        cover     exc     R_T       R
     conformal ellipsoid               0.9494+   1.98   0.942   0.942
     conformal, Sigma_k propagated     0.9490+   1.91   0.942   0.942
-    proposed: the two members         0.9548    1.94   0.942   0.942
+    proposed: the three members       0.9556    1.94   0.942   0.942
+    the same, without smoothing       0.9574    2.02   0.941   0.942
 Ex3, mu_lo=0.2
                                        cover     exc     R_T       R
     conformal ellipsoid               0.9488+   1.92   0.000   0.000
     conformal, Sigma_k propagated     0.9499+   1.86   0.898   0.940
-    proposed: the two members         0.9546    1.88   0.905   0.940
+    proposed: the three members       0.9548    1.89   0.905   0.940
+    the same, without smoothing       0.9575    1.96   0.877   0.932
