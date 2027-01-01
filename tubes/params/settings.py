@@ -14,11 +14,17 @@ N_CALIBRATION = 4000    # calibration trajectories
 N_HELD_OUT = 20000      # held-out trajectories
 N_SCALE, SCALE_STEPS = 8000, 240        # sample that sets the scale of each coordinate
 N_REALIZATIONS = 400    # realizations of the closed loop
+N_VIOLATION = 20000     # realizations behind the reported violations
+N_DRAWS = 30            # calibration draws of Table 3
+N_HELD_OUT_DRAWS = 100000               # held-out trajectories of each draw
+N_REFERENCE, REFERENCE_BATCHES = 200000, 10     # trajectories of the simulated disturbance limit
 
 # seeds
 SEED_SAMPLES = 0        # scale, calibration, held-out
 SEED_FIT = 0            # initial values of the mixture fit
 SEED_REALIZATIONS = 11  # realizations of the closed loop
+SEED_DRAWS = 73000      # first of the N_DRAWS consecutive seeds
+SEED_REFERENCE = 910000 # first of the REFERENCE_BATCHES consecutive seeds
 
 # mixture reduction
 WEIGHT_DELETED = 1e-8   # minimum component weight

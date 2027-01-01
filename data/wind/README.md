@@ -17,7 +17,7 @@ direction at 10 m [degrees]. Each file has 35 064 rows, one per hour from 2021-0
 does not overwrite the records. The provider may revise the archive, in which case newly retrieved
 values can differ from these.
 
-## Source and licence
+## Source and license
 
 [Weather data by Open-Meteo.com](https://open-meteo.com/), licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes made: three variables were

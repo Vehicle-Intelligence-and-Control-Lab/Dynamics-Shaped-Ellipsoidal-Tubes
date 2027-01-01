@@ -2,11 +2,12 @@ import numpy as np
 from scipy.linalg import expm
 
 from ..params.settings import HOLD
-from ..utils.wind import station_mixture
+from ..utils.wind import VEHICLE_MASS, location_mixture
 from .base import System, lqr
 
 # vehicle and disturbance parameters
-MASS, YAW_INERTIA, L_F, L_R = 1573.0, 2873.0, 1.10, 1.58        # kg, kg m^2, m, m
+MASS = VEHICLE_MASS                                             # kg
+YAW_INERTIA, L_F, L_R = 2873.0, 1.10, 1.58                      # kg m^2, m, m
 C_F, C_R, VX, TS = 80000.0, 80000.0, 20.0, 0.1                  # N/rad, N/rad, m/s, s
 CHANNEL_NOISE = np.array([0.001, 0.010, 0.001, 0.003])
 GUST_CHANNEL = np.array([TS ** 2 / 2, TS, 0.0, 0.02])           # b
@@ -31,24 +32,27 @@ def bicycle():
 
 
 def split_mu_yaw_acceleration(mu_hi, mu_lo, utilization):
-    """Yaw acceleration caused by braking on a split-mu surface."""
+    """Yaw acceleration caused by a split-mu surface."""
     side_load = MASS * 9.81 / 2
     return utilization * (mu_hi - mu_lo) * side_load * TRACK / 2 / YAW_INERTIA
 
 
-def lane_keeping(name, station, surface=None):
+def lane_keeping(name, location, surface=None):
     """
     Lane keeping under a held gust (Example 2) and a held split-mu event (Example 3).
 
+    The held disturbances are zero at the start of the run and are drawn at k = 1, 1 + HOLD, 1 + 2 HOLD, ...
+    They are appended to the error in the propagation. The tube is that of the first four coordinates.
+
     Args:
         name (str): The name of the setting.
-        station (str): The location of the wind record.
+        location (str): The location of the wind record.
         surface (tuple): (mu_hi, mu_lo, utilization), or None without the split-mu event.
     """
     A, B = bicycle()
     Q, R = np.diag([10., 1., 5., 1.]), 50.0
     _, Kf, AK = lqr(A, B, Q, R)
-    gust_w, gust_m, gust_v = station_mixture(station, VX)
+    gust_w, gust_m, gust_v = location_mixture(location, VX)
     channels = [GUST_CHANNEL]
     if surface is None:
         pi, held_mean, held_var = gust_w, gust_m[:, None], gust_v[:, None]

@@ -11,25 +11,24 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import numpy as np
 
-from tubes.params.examples import TABLE2, TABLE3
-from tubes.params.settings import ETA, N_HELD_OUT, SEED_SAMPLES
+from tubes.params.settings import (ETA, N_DRAWS, N_HELD_OUT, N_HELD_OUT_DRAWS, SEED_DRAWS, SEED_SAMPLES,
+                                   TAU)
 from tubes.utils import calibration as cal
 from tubes.utils.backoff import BackoffTable
+from tubes.utils.draws import SETTINGS
 from tubes.utils.region import region
 from tubes.utils.tables import RESULTS
 
-SETTINGS = {**TABLE2, **TABLE3}
-TAUS = (0.35, 0.0)
+TAUS = (TAU, 0.0)
 SMOOTHED = (cal.CONFORMAL_PROPAGATED, cal.ELLIPSOID, cal.UNION)     # built on the smoothed mixture
 FIXED = (cal.MOMENT, cal.CONFORMAL, cal.SHAPED)                     # do not depend on tau
-FRESH, N_FRESH = 73000, 100000      # first seed and held-out trajectories of the repeated draws
 
 
 def one_draw(job):
     """Every scheme at both values of tau, on the samples of one draw (0: the draw of the tables)."""
     name, draw = job
     ex = SETTINGS[name]()
-    seed, n = (SEED_SAMPLES, N_HELD_OUT) if draw == 0 else (FRESH + draw - 1, N_FRESH)
+    seed, n = (SEED_SAMPLES, N_HELD_OUT) if draw == 0 else (SEED_DRAWS + draw - 1, N_HELD_OUT_DRAWS)
     errors, done, regions = cal.realizations(ex), {}, {}
     for tau in TAUS:
         s = cal.prepare(ex, tau, seed, n)
@@ -63,7 +62,7 @@ def one_draw(job):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--draws', type=int, default=30, help='independent calibration draws')
+    p.add_argument('--draws', type=int, default=N_DRAWS, help='independent calibration draws')
     p.add_argument('--workers', type=int, default=max(1, (os.cpu_count() or 2) - 6))
     a = p.parse_args()
     jobs = [(name, d) for d in range(a.draws + 1) for name in SETTINGS]

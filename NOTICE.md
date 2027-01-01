@@ -4,7 +4,7 @@ Copyright (c) 2026 Bongsob Song. All rights reserved.
 
 This code accompanies a manuscript under review. It is provided so that the reviewers and editors
 can read it and run it to verify the results of the manuscript. No other use is permitted, and no
-open-source licence is granted. In particular, the code may not be redistributed, modified for
+open-source license is granted. In particular, the code may not be redistributed, modified for
 other purposes, or used in other work without the written permission of the author.
 
 The terms above do not apply to the following material, which carries its own terms.

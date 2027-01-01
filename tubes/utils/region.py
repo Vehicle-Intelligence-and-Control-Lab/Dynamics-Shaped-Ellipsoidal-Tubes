@@ -44,7 +44,7 @@ def violation(ex, Z, E):
     """Share of the realizations outside the state constraints at some step, over T and over K'."""
     a = np.array([a for a, _ in ex.facets])
     b = np.array([b for _, b in ex.facets])
-    out = (((Z[:, None, :] + E[:, :, :ex.n]) @ a.T) > b).any(2)
+    out = (((Z[:, None, :] + E) @ a.T) > b).any(2)
     return float(out.any(0).mean()), float(out[:K_TRANSIENT].any(0).mean())
 
 
@@ -70,14 +70,15 @@ class Region:
                       self.resolved + other.resolved, self.undecided + other.undecided)
 
 
-def region(ex, table, errors):
+def region(ex, table, errors=None):
     """
     Compute the region of attraction on the grid of initial states.
 
     Args:
         ex (System): The system.
         table (BackoffTable): The tightenings.
-        errors (np.ndarray): The error realizations, (T, N, d). They do not enter the region.
+        errors (np.ndarray): The error realizations, (T, N, n), for the violation of the constraints.
+            They do not enter the region.
     Returns:
         out (Region): The region of attraction.
     """
@@ -129,7 +130,8 @@ def region(ex, table, errors):
             home = np.all(np.abs(Z[:, index]) < width, axis=1)
             out.reached[a, b] = home[ex.T - 1]
             out.certified[a, b] = entered
-            out.violation[a, b] = violation(ex, Z[:ex.T], errors)
+            if errors is not None:
+                out.violation[a, b] = violation(ex, Z[:ex.T], errors)
             if entered and home[-1]:
                 outside = np.nonzero(~home)[0]
                 out.arrival[a, b] = 1 if outside.size == 0 else outside[-1] + 2

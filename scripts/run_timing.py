@@ -3,10 +3,14 @@ import ctypes
 import json
 import os
 import platform
-import resource
 import sys
 import time
 import tracemalloc
+
+try:
+    import resource
+except ImportError:     # Windows
+    resource = None
 
 for _v in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS'):
     os.environ[_v] = '1'
@@ -17,11 +21,13 @@ import scipy
 
 from tubes.controllers.tightened_mpc import TightenedMPC
 from tubes.params.examples import TABLE2
-from tubes.params.settings import ALPHA, ETA, HORIZON, K_TRANSIENT, MEMBERS, MERGE_BUDGET, TAU
+from tubes.params.settings import (ALPHA, ETA, HORIZON, K_TRANSIENT, MEMBERS, MERGE_BUDGET, RUN_FACTOR,
+                                   TAU, TOL)
 from tubes.systems import System, lqr
 from tubes.utils import calibration as cal
 from tubes.utils.backoff import BackoffTable
 from tubes.utils.mixture import propagate
+from tubes.utils.region import settled_set
 from tubes.utils.shape import constraint_directions, constraint_shape, second_moments
 from tubes.utils.tables import RESULTS
 
@@ -59,15 +65,15 @@ def allocation(f):
 
 def mixtures(ex, scale, budget):
     maps, innovations = cal.standardized(ex, scale)
-    return {k: m.smooth(TAU) for k, m in propagate(maps, innovations, budget).items()}
+    return {k: m.marginal(ex.n).smooth(TAU) for k, m in propagate(maps, innovations, budget).items()}
 
 
 def stages(ex, s, budget=MERGE_BUDGET, repeat=REPEAT):
     """Time of each offline stage."""
-    s.mixtures = mixtures(ex, s.scale, budget)
+    s.mixtures = mixtures(ex, s.scale_propagated, budget)
     C, V = second_moments(ex), constraint_directions(ex)
     P = {k: constraint_shape(C[k], V) for k in cal.STEPS}
-    out = {'propagation': timed(lambda: mixtures(ex, s.scale, budget), repeat),
+    out = {'propagation': timed(lambda: mixtures(ex, s.scale_propagated, budget), repeat),
            'shape design': timed(lambda: [constraint_shape(C[k], V) for k in cal.STEPS], repeat),
            'level, ' + cal.ELLIPSOID: timed(lambda: cal.member(ex, s, cal.ELLIPSOID), repeat),
            'level, ' + cal.UNION: timed(lambda: cal.member(ex, s, cal.UNION), repeat),
@@ -84,10 +90,10 @@ def stages(ex, s, budget=MERGE_BUDGET, repeat=REPEAT):
 def build(ex, s, name):
     """One tightening, from the calibration errors to the back-off table."""
     if name == cal.FAMILY:
-        s.mixtures = mixtures(ex, s.scale, MERGE_BUDGET)
+        s.mixtures = mixtures(ex, s.scale_propagated, MERGE_BUDGET)
         return [BackoffTable(ex, cal.tube(ex, s, m), True) for m in cal.MEMBER_NAMES]
     if name in (cal.ELLIPSOID, cal.UNION, cal.CONFORMAL_PROPAGATED):
-        s.mixtures = mixtures(ex, s.scale, MERGE_BUDGET)
+        s.mixtures = mixtures(ex, s.scale_propagated, MERGE_BUDGET)
     return [BackoffTable(ex, cal.tube(ex, s, name), name in cal.MEMBER_NAMES)]
 
 
@@ -109,6 +115,34 @@ def online(ex, table, H=HORIZON, stride=STRIDE):
                 z = ex.A @ z + ex.B.ravel() * v
     return dict(solves=len(t), mean=float(np.mean(t)), p99=float(np.quantile(t, 0.99)),
                 largest=max(t))
+
+
+def selection(ex, tables, stride=STRIDE):
+    """Time of the nominal runs, one per member, that select the member at one initial state."""
+    mpc, t = TightenedMPC(ex), []
+    _, _, AK = lqr(ex.A, ex.B, ex.Q, ex.R)
+    sets = [settled_set(ex, table) for table in tables]
+    index, width = list(ex.target[0]), ex.target[1]
+    for a in ex.grid[0][::stride]:
+        for b in ex.grid[1][::stride]:
+            start, arrival = time.perf_counter(), []
+            for table, (G, g) in zip(tables, sets):
+                z, last, entered = np.r_[a, b, np.zeros(ex.n - 2)], 0, False
+                for k in range(RUN_FACTOR * ex.T):
+                    entered = entered or (k >= K_TRANSIENT and np.all(G @ z <= g + TOL))
+                    if entered:
+                        z = AK @ z
+                    else:
+                        v = mpc.solve(z, *table.at(k))
+                        if v is None:
+                            break
+                        z = ex.A @ z + ex.B.ravel() * v
+                    home = np.all(np.abs(z[index]) < width)
+                    last = last if home else k + 1
+                arrival.append(last + 1 if entered else np.inf)
+            if min(arrival) < np.inf:
+                t.append(1e3 * (time.perf_counter() - start))
+    return dict(states=len(t), mean=float(np.mean(t)), p99=float(np.quantile(t, 0.99)), largest=max(t))
 
 
 def random_system(n, L, seed):
@@ -170,6 +204,10 @@ def main():
             out['schemes'][n + ', ' + scheme] = row
     show('by scheme, from the calibration errors to the back-off table', out['schemes'])
 
+    out['selection'] = {n: dict(selection=selection(ex, build(ex, samples[n], cal.FAMILY)))
+                        for n, ex in examples.items()}
+    show('selection of the member, once before the run', out['selection'])
+
     out['budget'] = {'%s, m = %d' % (n, m): stages(examples[n], samples[n], m, 5)
                      for n in ('Example 1', 'Example 3') for m in BUDGETS}
     show('merge budget', out['budget'])
@@ -192,9 +230,10 @@ def main():
         for n in ('Example 1', 'Example 2') for H in HORIZONS}
     show('horizon', out['horizon'])
 
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    out['peak_MB'] = peak / (2 ** 20 if sys.platform == 'darwin' else 2 ** 10)
-    print('\npeak memory of the process: %.0f MB' % out['peak_MB'])
+    if resource:
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        out['peak_MB'] = peak / (2 ** 20 if sys.platform == 'darwin' else 2 ** 10)
+        print('\npeak memory of the process: %.0f MB' % out['peak_MB'])
     os.makedirs(RESULTS, exist_ok=True)
     with open(os.path.join(RESULTS, 'timing.json'), 'w', encoding='utf-8') as f:
         json.dump(out, f, indent=1)

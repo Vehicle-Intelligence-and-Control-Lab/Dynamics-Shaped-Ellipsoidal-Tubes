@@ -4,16 +4,17 @@ import numpy as np
 
 from ..params.settings import SEED_FIT
 
-DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'data', 'wind')
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DATA = os.path.join(ROOT, 'data', 'wind')
 
 RHO_AIR, FRONTAL_AREA, VEHICLE_MASS = 1.2, 2.2, 1573.0      # kg/m^3, m^2, kg
 SIDE_FORCE_SLOPE = 2.4                                      # c_S, per radian
 SATURATION_ANGLE = np.deg2rad(30.0)                         # psi*
 
 
-def record(station):
+def record(location):
     """Hourly wind speed [m/s], gust speed [m/s] and wind direction [deg] at one location."""
-    return np.loadtxt(os.path.join(DATA, station + '.csv'), delimiter=',', skiprows=1).T
+    return np.loadtxt(os.path.join(DATA, location + '.csv'), delimiter=',', skiprows=1).T
 
 
 def road_frame(V, Vg, direction):
@@ -49,6 +50,6 @@ def gust_mixture(ay, max_components=4):
     return pi, mu - float(pi @ mu), var
 
 
-def station_mixture(station, Vx):
+def location_mixture(location, Vx):
     """Gust mixture of one location."""
-    return gust_mixture(lateral_acceleration(*road_frame(*record(station)), Vx))
+    return gust_mixture(lateral_acceleration(*road_frame(*record(location)), Vx))

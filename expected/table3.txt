@@ -1,36 +1,11 @@
-Ex1, soft R
-                                       cover     exc     R_T       R
-    conformal ellipsoid               0.9552    1.59   0.739   0.958
-    conformal, Sigma_k propagated     0.9546    1.59   0.738   0.958
-    proposed: the three members       0.9567    1.61   0.855   0.960
-    the same, without smoothing       0.9567    1.63   0.852   0.958
-Ex1, flat Q
-                                       cover     exc     R_T       R
-    conformal ellipsoid               0.9565    1.54   0.693   0.958
-    conformal, Sigma_k propagated     0.9527    1.53   0.693   0.958
-    proposed: the three members       0.9579    1.57   0.754   0.960
-    the same, without smoothing       0.9574    1.56   0.758   0.958
-Ex2, Seoul
-                                       cover     exc     R_T       R
-    conformal ellipsoid               0.9486+   2.06   0.942   0.942
-    conformal, Sigma_k propagated     0.9501    1.92   0.942   0.942
-    proposed: the three members       0.9571    1.94   0.942   0.942
-    the same, without smoothing       0.9556    2.06   0.942   0.942
-Ex2, Jeju
-                                       cover     exc     R_T       R
-    conformal ellipsoid               0.9444+   2.05   0.942   0.942
-    conformal, Sigma_k propagated     0.9467+   1.89   0.942   0.942
-    proposed: the three members       0.9570    1.92   0.942   0.942
-    the same, without smoothing       0.9542    2.03   0.942   0.942
-Ex3, mu_lo=0.3
-                                       cover     exc     R_T       R
-    conformal ellipsoid               0.9494+   1.98   0.942   0.942
-    conformal, Sigma_k propagated     0.9490+   1.91   0.942   0.942
-    proposed: the three members       0.9556    1.94   0.942   0.942
-    the same, without smoothing       0.9574    2.02   0.941   0.942
-Ex3, mu_lo=0.2
-                                       cover     exc     R_T       R
-    conformal ellipsoid               0.9488+   1.92   0.000   0.000
-    conformal, Sigma_k propagated     0.9499+   1.86   0.898   0.940
-    proposed: the three members       0.9548    1.89   0.905   0.940
-    the same, without smoothing       0.9575    1.96   0.877   0.932
+                cover                           exc                             R_T                             limit                           simulation  gain
+                conf.  prop.  family            conf.  prop.  family            conf.  prop.  family            conf.  prop.  family            
+Example 1       0.950  0.950  0.955  +-0.002    1.57   1.55   1.58  +-0.01      0.700  0.713  0.739* +-0.006    1.28   1.26   1.45* +-0.01      1.55        +13%
+Ex1, soft R     0.950  0.950  0.955  +-0.002    1.59   1.57   1.59  +-0.01      0.736  0.744  0.856* +-0.007    1.69   1.74   1.90* +-0.01      2.08        +12%
+Ex1, flat Q     0.950  0.950  0.955  +-0.002    1.53   1.52   1.54  +-0.01      0.696  0.697  0.757* +-0.003    1.69   1.70   2.01* +-0.01      2.14        +19%
+Example 2       0.952  0.953  0.956  +-0.001    1.93   1.87   1.89  +-0.01      0.942  0.942  0.942  +-0.000    3.12   3.24   3.74* +-0.02      4.55        +20%
+Ex2, Seoul      0.952  0.951  0.956  +-0.001    1.93   1.86   1.88  +-0.01      0.942  0.942  0.942  +-0.000    3.04   3.19   3.69* +-0.02      4.47        +21%
+Ex2, Jeju       0.952  0.952  0.955  +-0.002    1.91   1.85   1.86  +-0.01      0.942  0.942  0.942  +-0.000    2.87   3.00   3.50* +-0.02      4.26        +22%
+Example 3       0.949  0.949  0.955  +-0.002    1.83   1.81   1.84  +-0.01      0.942  0.942  0.942  +-0.000    1.45   1.48   1.66* +-0.01      1.88        +15%
+Ex3, mu_lo=0.3  0.949  0.949  0.955  +-0.002    1.77   1.76   1.79  +-0.01      0.942  0.942  0.942  +-0.000    1.25   1.28   1.44* +-0.01      1.61        +15%
+Ex3, mu_lo=0.2  0.949  0.949  0.955  +-0.002    1.73   1.71   1.74  +-0.01      0.940  0.942  0.939  +-0.001    1.10   1.12   1.27* +-0.01      1.41        +16%

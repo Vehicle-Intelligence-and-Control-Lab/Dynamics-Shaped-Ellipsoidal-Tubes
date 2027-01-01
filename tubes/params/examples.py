@@ -7,6 +7,7 @@ TABLE2 = {
     'Example 2': lambda: lane_keeping('Example 2', 'Gangneung'),
     'Example 3': lambda: lane_keeping('Example 3', 'Gangneung', (0.9, 0.4, 0.5)),
 }
+# further settings of Table 3
 TABLE3 = {
     'Ex1, soft R': lambda: planar(R=100.0, name='Ex1, soft R'),
     'Ex1, flat Q': lambda: planar(Q=np.diag([10.0, 10.0]), name='Ex1, flat Q'),

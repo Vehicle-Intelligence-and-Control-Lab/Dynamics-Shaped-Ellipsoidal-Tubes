@@ -38,12 +38,24 @@ The code uses the open-source solver [OSQP](https://osqp.org/) and needs no solv
 
 ```bash
 python scripts/run_table2.py         # Table 2
-python scripts/run_table3.py         # Table 3
+python scripts/run_table3.py         # Table 3, 30 calibration draws
 python scripts/check_tables.py       # comparison with the paper
 ```
 
 The tables are saved to the `results` folder. The last script compares them with the values of the
 paper in `expected` and reports `identical` for both.
+
+Table 3 takes about two hours of processor time, which is about ten minutes on 16 processes. A
+shorter run with `--draws 2` compares the values of the first two draws.
+
+Four further scripts give numbers of the text:
+
+```bash
+python scripts/run_timing.py         # computation time and memory, one thread
+python scripts/run_violation.py      # largest violation of the constraints, 20,000 realizations
+python scripts/compare_shape.py      # disturbance limit with the shape taken from half of the sample
+python scripts/compare_smoothing.py  # tubes with and without the smoothing of the mixture
+```
 
 ### Repository structure
 

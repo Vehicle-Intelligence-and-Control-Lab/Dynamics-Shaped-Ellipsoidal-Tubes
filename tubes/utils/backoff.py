@@ -14,11 +14,10 @@ class BackoffTable:
     """
 
     def __init__(self, ex, sets, split_reserve):
-        Kfe = ex.pad(ex.Kf)
         self.state, self.input = {}, {0: (0.0, 0.0)}
         for k in range(1, K_TRANSIENT + 1):
-            self.state[k] = np.array([sets[k].support(ex.pad(a)) for a, _ in ex.facets])
-            p, m = sets[k].support(Kfe), sets[k].support(-Kfe)
+            self.state[k] = np.array([sets[k].support(a) for a, _ in ex.facets])
+            p, m = sets[k].support(ex.Kf), sets[k].support(-ex.Kf)
             self.input[k] = (p, m) if split_reserve else (max(p, m), max(p, m))
         self.u_max, self.facets = ex.u_max, ex.facets
 

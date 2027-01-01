@@ -47,24 +47,25 @@ def draw(ex, rng, n, k):
     return MU[i] + np.einsum('nij,nj->ni', L[i], rng.normal(size=(n, MU.shape[1])))
 
 
-def realizations(ex):
-    """Error trajectories of the closed loop, (T, N, d)."""
+def realizations(ex, number=N_REALIZATIONS):
+    """Error trajectories of the closed loop, (T, N, n)."""
     rng = np.random.default_rng(SEED_REALIZATIONS)
-    e, out = np.zeros((N_REALIZATIONS, ex.n_error)), []
+    e, out = np.zeros((number, ex.n_error)), []
     for k in range(1, ex.T + 1):
-        e = e @ ex.error_map(k).T + draw(ex, rng, N_REALIZATIONS, k)
-        out.append(e.copy())
+        e = e @ ex.error_map(k).T + draw(ex, rng, number, k)
+        out.append(e[:, :ex.n].copy())
     return np.stack(out)
 
 
 @dataclass
 class Samples:
-    """Propagated mixtures and error samples of one example."""
+    """Propagated mixtures and error samples of one example, in the n coordinates of e_k."""
 
     scale: np.ndarray       # standard deviations
     mixtures: dict          # mixture at each step
     calibration: dict       # calibration errors
     held_out: dict          # held-out errors
+    scale_propagated: np.ndarray    # standard deviations, held states included
 
 
 def standardized(ex, scale):
@@ -91,17 +92,17 @@ def prepare(ex, tau=TAU, seed=SEED_SAMPLES, n_held_out=N_HELD_OUT):
 
     # mixture propagation
     maps, innovations = standardized(ex, scale)
-    mixtures = {k: m.smooth(tau) for k, m in propagate(maps, innovations).items()}
+    mixtures = {k: m.marginal(ex.n).smooth(tau) for k, m in propagate(maps, innovations).items()}
 
     def rollout(n):
         e, out = np.zeros((n, d)), {}
         for k in STEPS:
             e = e @ maps[k].T + draw(ex, rng, n, k) @ D
-            out[k] = e * scale[None, :]
+            out[k] = (e * scale)[:, :ex.n]
         return out
 
     calibration = rollout(N_CALIBRATION)
-    return Samples(scale, mixtures, calibration, rollout(n_held_out))
+    return Samples(scale[:ex.n], mixtures, calibration, rollout(n_held_out), scale)
 
 
 def rank(N, eta, alpha):
@@ -174,7 +175,7 @@ def conformal(ex, s, propagated):
 
 def moment(ex, s):
     """Mean-variance ellipsoid (Chebyshev inequality)."""
-    return {k: Ellipsoid(np.cov(s.calibration[k], rowvar=False), ex.n_error / ETA) for k in STEPS}
+    return {k: Ellipsoid(np.cov(s.calibration[k], rowvar=False), ex.n / ETA) for k in STEPS}
 
 
 def tube(ex, s, name):
@@ -198,7 +199,7 @@ def excess(ex, sets, held_out):
     """Predicted over true reach at step K'."""
     ratio = []
     for j in ex.shown:
-        a = np.zeros(ex.n_error)
+        a = np.zeros(ex.n)
         a[j] = 1.0
         true = np.quantile(np.abs(held_out[K_TRANSIENT][:, j]), 1 - ETA)
         ratio.append(max(sets[K_TRANSIENT].support(a), sets[K_TRANSIENT].support(-a)) / true)

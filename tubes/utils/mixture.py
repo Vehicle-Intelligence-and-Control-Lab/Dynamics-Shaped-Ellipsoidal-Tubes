@@ -44,6 +44,10 @@ class Mixture:
         mean, C = moments(self.W, self.MU, self.SIG)
         return Mixture(np.ones(1), mean[None, :], C[None, :, :])
 
+    def marginal(self, n):
+        """Mixture of the first n coordinates."""
+        return Mixture(self.W, self.MU[:, :n], self.SIG[:, :n, :n])
+
     def smooth(self, tau):
         """Mixture smoothed by a fraction tau of its spread."""
         _, C = moments(self.W, self.MU, self.SIG)

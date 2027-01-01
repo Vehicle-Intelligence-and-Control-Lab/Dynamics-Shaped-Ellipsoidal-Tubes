@@ -29,10 +29,6 @@ class System:
     def n(self):
         return self.A.shape[0]
 
-    def pad(self, a):
-        """Extend a state direction by zeros in the held coordinates."""
-        return np.r_[a, np.zeros(self.n_error - self.n)]
-
 
 def lqr(A, B, Q, R):
     """

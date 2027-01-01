@@ -14,13 +14,13 @@ def second_moments(ex):
         D = MU - shift
         mean = A @ mean + shift
         C = A @ C @ A.T + np.einsum('l,lij->ij', pi, S) + np.einsum('l,li,lj->ij', pi, D, D)
-        out[k] = C + np.outer(mean, mean)
+        out[k] = (C + np.outer(mean, mean))[:ex.n, :ex.n]
     return out
 
 
 def constraint_directions(ex):
     """Rows v_j = a_j / b_j of the state constraints and K_f / u_max, opposite rows once."""
-    rows = [ex.pad(a) / b for a, b in ex.facets] + [ex.pad(ex.Kf) / ex.u_max]
+    rows = [a / b for a, b in ex.facets] + [ex.Kf / ex.u_max]
     return np.array([v for i, v in enumerate(rows)
                      if not any(np.allclose(v, -u) for u in rows[:i])])
 
